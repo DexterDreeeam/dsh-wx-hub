@@ -12,15 +12,15 @@
  *     (there is no replay round);
  *   - nothing else is ever sent to WeChat.
  */
-import { getUpdates } from './lib/weixin/api.js';
-import { sendTextMessage } from './lib/weixin/send.js';
-import { AgentStore } from './lib/dsh/sessions.js';
+import { getUpdates } from '../lib/weixin/api.js';
+import { sendTextMessage } from '../lib/weixin/send.js';
+import { AgentStore } from '../lib/dsh/sessions.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { parseAesKey, downloadAndDecrypt } from './lib/weixin/media.js';
-import { createUserMessage } from './lib/messages.js';
-import { filterMarkdown } from './lib/adapter/markdown-filter.js';
+import { parseAesKey, downloadAndDecrypt } from '../lib/weixin/media.js';
+import { createUserMessage } from '../lib/messages.js';
+import { filterMarkdown } from '../lib/adapter/markdown-filter.js';
 import { log, logError } from './log.js';
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });

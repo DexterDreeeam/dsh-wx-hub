@@ -1,5 +1,5 @@
 /** Single work round: no summary round, no replay, no prefix — the answer itself. */
-import { createBridge } from '../bridge.js';
+import { createBridge } from '../src/bridge.js';
 
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const events = {};

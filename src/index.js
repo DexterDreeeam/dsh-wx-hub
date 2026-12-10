@@ -14,9 +14,9 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import z from '@deepseek-ai/schemastery';
-import { login } from './lib/weixin/auth.js';
-import { qrSvgFor } from './lib/qr.js';
-import { sendTextMessage, sendMediaMessage } from './lib/weixin/send.js';
+import { login } from '../lib/weixin/auth.js';
+import { qrSvgFor } from '../lib/qr.js';
+import { sendTextMessage, sendMediaMessage } from '../lib/weixin/send.js';
 import { createBridge } from './bridge.js';
 import { log, logError } from './log.js';
 
@@ -402,7 +402,7 @@ export function apply(ctx, config = {}) {
         const url = new URL(req.url ?? '', 'http://localhost');
         const n = Number(url.searchParams.get('n'));
         if (!Number.isInteger(n) || n < 1 || n > MAX_ACCOUNTS) { sendJson(res, 404, { ok: false }); return; }
-        const file = path.join(PLUGIN_DIR, 'avatars', `wx-avatar-${n}.svg`);
+        const file = path.join(PLUGIN_DIR, '..', 'avatars', `wx-avatar-${n}.svg`);
         try {
           const svg = fs.readFileSync(file, 'utf-8');
           res.statusCode = 200;

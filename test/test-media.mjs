@@ -1,6 +1,6 @@
 /** Inbound image: iLink image_item -> CDN download -> AES decrypt -> temp file -> prompt. */
 import fs from 'node:fs';
-import { createBridge } from '../bridge.js';
+import { createBridge } from '../src/bridge.js';
 import { encryptAesEcb } from '../lib/weixin/media.js';
 
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
