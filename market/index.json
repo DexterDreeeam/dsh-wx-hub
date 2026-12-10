@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "title": {
+      "zh-CN": "Dexter 的 DSH 插件",
+      "en": "Dexter's DSH plugins"
+    },
+    "description": {
+      "zh-CN": "个人维护的 DeepSeek Harness 插件索引",
+      "en": "Personally maintained DeepSeek Harness plugin index"
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-wx-hub",
+      "repository": {
+        "url": "https://github.com/DexterDreeeam/dsh-wx-hub"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": "2026-12-11T00:51:00.000Z",
+          "source": {
+            "git": {
+              "url": "https://github.com/DexterDreeeam/dsh-wx-hub.git",
+              "commit": "ea9917ecc76a40196309cef2f3448c07190834e2"
+            }
+          },
+          "engines": {
+            "dsh": ">=0.2.0"
+          },
+          "title": {
+            "zh-CN": "微信多账号桥",
+            "en": "WeChat multi-account hub"
+          },
+          "description": {
+            "zh-CN": "一台机器挂最多 8 个微信机器人，每个绑定一个 DSH 会话：任务流自动续跑、图片/文件双向收发、/ 指令改配置或切会话、扫码登录、提示音。",
+            "en": "Up to 8 WeChat bots on one machine, each bound to a DSH session: auto-goal task flow, bidirectional media, / commands for config and session switching, QR login, completion sound."
+          },
+          "keywords": [
+            "wechat",
+            "weixin",
+            "ilink",
+            "multi-account"
+          ]
+        }
+      ]
+    }
+  ]
+}
