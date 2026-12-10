@@ -1,5 +1,5 @@
 /** Outbound media: getUploadUrl -> CDN upload -> sendmessage with an image item. */
-import { sendMediaMessage } from './lib/weixin/send.js';
+import { sendMediaMessage } from '../lib/weixin/send.js';
 
 const posted = [];
 globalThis.fetch = async (url, init) => {

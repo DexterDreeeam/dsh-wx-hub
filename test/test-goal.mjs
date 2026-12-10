@@ -2,7 +2,7 @@
  * End-to-end test of the wx-hub goal flow with a mocked iLink + mocked DSH.
  * Run: node test-goal.mjs
  */
-import { createBridge } from './bridge.js';
+import { createBridge } from '../bridge.js';
 
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 

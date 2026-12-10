@@ -1,5 +1,5 @@
 /** wx_hub_ask_question: questions printed to WeChat as the answer, then the task aborts. */
-import { createBridge } from './bridge.js';
+import { createBridge } from '../bridge.js';
 
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const registered = [];

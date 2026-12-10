@@ -1,5 +1,5 @@
 /** "/" prefix routing: stop direct; other slash messages expose only the two wx tools. */
-import { createBridge } from './bridge.js';
+import { createBridge } from '../bridge.js';
 
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const events = {};
