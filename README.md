@@ -4,6 +4,27 @@
 
 一台机器上可以同时挂最多 **8 个微信机器人**，每个微信号绑定一个 DSH 会话。微信里发任务、收结论、发图收文件、发 `/` 指令改配置或切会话，全部在这一个插件里完成。
 
+## 特点
+
+1. **多账号同时绑定** —— 一台机器最多挂 8 个微信账号，每个账号独立绑定并控制自己的 DeepSeek 会话。
+2. **`/` 前缀自然语言控制** —— 直接说「/切换到那个 ack 的 session」，模型读懂意图后自己切会话，无需记忆固定指令。
+3. **媒体双向收发** —— 图片、视频、文档都能发给 DeepSeek；DeepSeek 也能把生成的文件直接发回微信。
+4. **连续多轮目标式任务** —— goal 模式自动续跑直到任务完成，不会因为中间某一轮返回而提前中止。
+
+## 截图
+
+### 微信里用自然语言切换会话
+
+<p align="center"><img src="docs/wechat-switch.jpg" width="360" alt="在微信里 /切换到那个 ack 的 session" /></p>
+
+### 微信里收发图片和文件
+
+<p align="center"><img src="docs/wechat-media.jpg" width="360" alt="让 DeepSeek 生成图片并发回微信" /></p>
+
+### DSH 设置页
+
+<p align="center"><img src="docs/settings.png" width="720" alt="WeChat Hub 设置页：多账号、扫码登录、参数配置" /></p>
+
 ## 功能
 
 ### 消息通道
