@@ -13,6 +13,10 @@
 
 ## 截图
 
+### DSH 设置页
+
+<p align="center"><img src="docs/settings.png" width="720" alt="WeChat Hub 设置页：多账号绑定、扫码登录、参数配置" /></p>
+
 ### 微信里用自然语言切换会话
 
 <p align="center"><img src="docs/wechat-switch.jpg" width="360" alt="在微信里 /切换到那个 ack 的 session" /></p>
