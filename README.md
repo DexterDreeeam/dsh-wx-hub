@@ -113,6 +113,24 @@ node test-outbound-media.mjs
 node test-slash.mjs
 ```
 
+## 致谢 / Credits
+
+本插件的微信 iLink 通道、Markdown 过滤与提问格式化参考并复用了 [**dsh-wechat**](https://www.npmjs.com/package/dsh-wechat)（MIT）的实现：
+
+| 路径 | 来源 |
+|---|---|
+| `lib/weixin/`（api / auth / monitor / send / media / types） | iLink 协议、二维码登录、消息收发、媒体上传下载 |
+| `lib/utils/`（audit / network / redact / secure-fs / teardown-probe） | 日志脱敏、网络重试、审计、安全文件写入 |
+| `lib/vendor/qrcode.mjs` + `lib/qr.js` | 二维码 SVG 渲染 |
+| `lib/adapter/markdown-filter.js` | 微信 Markdown 渲染子集过滤 |
+| `lib/adapter/question-format.js` | 提问格式化（本插件实际使用自写的简洁格式） |
+| `lib/dsh/`（sessions / messages / types） | DSH session / agent 访问层 |
+
+在此基础上重写了：多账号管理（最多 8 个）、goal 任务流、`/` 指令路由、工具可见性控制（`when` 条件注册 + `tools.restrict`）、设置页与提示音。
+
+相关实现说明可参阅 dsh-wechat 的 README 与 `dist/` 源码。
+
 ## License
 
 MIT
+
