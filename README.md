@@ -40,29 +40,6 @@ dsh plugin --profile <profile> add dsh-wx-hub
 
 安装后打开 **设置 → WeChat Hub**，点击「＋ 添加微信」扫码登录。
 
-## 参数
-
-| key | 默认 | 说明 |
-|---|---|---|
-| `goal_max_rounds` | `16` | 最多自动工作轮数，到达后强制收尾 |
-| `default_cwd` | `~` | 新任务的默认工作目录（文件夹选择器） |
-| `max_outgoing_mb` | `20` | 单个发送文件上限 |
-| `text_merge_window_sec` | `3` | 文字消息合并窗口（秒，可小数） |
-| `image_merge_window_sec` | `6` | 图片/文件合并窗口（秒，可小数） |
-| `sound_enabled` | `true` | 最后一条结束时播放提示音 |
-| `sound_volume` | `0.75` | 提示音音量 0 ~ 1 |
-| `sound_effect` | `ascending` | `chime` / `ding` / `double-ding` / `ascending` / `notification` |
-
-## 状态文件
-
-```
-~/.dsh-wx-hub/users.json       已连接账号（token、绑定会话）
-~/.dsh-wx-hub/overrides.json   设置页修改过的参数
-~/.dsh-wx-hub/auth/            iLink 登录 token
-~/.dsh-wx-hub/tempfile/        入站媒体暂存
-~/.dsh-wx-hub/wx-hub.log       运行日志（保留 7 天）
-```
-
 ## 致谢 / Credits
 
 本插件的微信 iLink 通道、Markdown 过滤与提问格式化参考并复用了 [**dsh-wechat**](https://www.npmjs.com/package/dsh-wechat)（MIT）的实现：
