@@ -67,18 +67,6 @@ dsh plugin --profile <profile> add dsh-wx-hub
 ~/.dsh-wx-hub/wx-hub.log       运行日志（保留 7 天）
 ```
 
-## 开发
-
-```bash
-# 运行测试（mock iLink + mock DSH，不需要真实账号）
-node test-goal.mjs
-node test-goal-single.mjs
-node test-ask.mjs
-node test-media.mjs
-node test-outbound-media.mjs
-node test-slash.mjs
-```
-
 ## 致谢 / Credits
 
 本插件的微信 iLink 通道、Markdown 过滤与提问格式化参考并复用了 [**dsh-wechat**](https://www.npmjs.com/package/dsh-wechat)（MIT）的实现：
