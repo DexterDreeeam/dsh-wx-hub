@@ -194,7 +194,9 @@ window.__ModuleLoader__.load({
                   onClick: () => { setDraft(account.name); setEditing(true); },
                 }, '✎'),
           ),
-          h('div', { className: 'wxh-uid' }, account.userId),
+          h('div', { className: 'wxh-uid', title: account.userId },
+            account.userId.length > 16 ? `${account.userId.slice(0, 16)}…` : account.userId,
+          ),
         ),
         h('div', { className: 'wxh-sess' },
           h('select', {
