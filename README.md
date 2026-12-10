@@ -67,10 +67,6 @@ dsh plugin --profile <profile> add dsh-wx-hub
 ~/.dsh-wx-hub/wx-hub.log       运行日志（保留 7 天）
 ```
 
-## 已知限制
-
-微信 iLink 通道本身限制：单窗口最多连发 10 条、24 小时互动窗口、无法发送原生语音气泡（音频按普通文件发送）。
-
 ## 开发
 
 ```bash
