@@ -1,0 +1,56 @@
+{
+  "name": "dsh-wx-hub",
+  "version": "0.1.0",
+  "description": "Multi-account WeChat (iLink) hub for DeepSeek Harness: many WeChat users drive one machine, with a task-flow (goal) mode.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "bridge.js",
+    "log.js",
+    "cordis.patch.yml",
+    "lib/",
+    "avatars/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.19.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DexterDreeeam/dsh-wx-hub.git"
+  },
+  "homepage": "https://github.com/DexterDreeeam/dsh-wx-hub",
+  "author": "DexterDreeeam",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "plugin",
+    "wechat",
+    "weixin",
+    "ilink"
+  ]
+}
