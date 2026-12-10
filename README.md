@@ -21,10 +21,6 @@
 
 <p align="center"><img src="docs/wechat-media.jpg" width="360" alt="让 DeepSeek 生成图片并发回微信" /></p>
 
-### DSH 设置页
-
-<p align="center"><img src="docs/settings.png" width="720" alt="WeChat Hub 设置页：多账号、扫码登录、参数配置" /></p>
-
 ## 功能
 
 - **多账号**：一台机器同时绑定多个微信账号，每个账号独立控制自己的 DSH 会话。
