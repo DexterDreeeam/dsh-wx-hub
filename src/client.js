@@ -412,9 +412,9 @@ window.__ModuleLoader__.load({
             })),
             h('button', {
               className: 'wxh-add',
-              disabled: accounts.length >= MAX_ACCOUNTS,
+              disabled: login.phase === 'waiting' || login.phase === 'scaned',
               onClick: startLogin,
-            }, '＋ 添加微信'),
+            }, accounts.length >= MAX_ACCOUNTS ? '重新扫码登录' : '＋ 添加 / 重新扫码'),
             login.phase === 'waiting' || login.phase === 'scaned'
               ? h('div', { className: 'wxh-qr' },
                   login.qrUrl

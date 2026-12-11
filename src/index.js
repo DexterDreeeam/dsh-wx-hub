@@ -17,6 +17,7 @@ import z from '@deepseek-ai/schemastery';
 import { login } from '../lib/weixin/auth.js';
 import { qrSvgFor } from '../lib/qr.js';
 import { sendTextMessage, sendMediaMessage } from '../lib/weixin/send.js';
+import { UploadMediaType } from '../lib/weixin/types.js';
 import { createBridge } from './bridge.js';
 import { log, logError } from './log.js';
 
@@ -28,7 +29,6 @@ const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HOME, '.dsh-wx-hub');
 const USERS = path.join(DIR, 'users.json');
 const OVERRIDES = path.join(DIR, 'overrides.json');
-const AUTH_DIR = path.join(DIR, 'auth');
 const CDN_BASE = 'https://novac2c.cdn.weixin.qq.com/c2c';
 const MAX_ACCOUNTS = 8;
 
@@ -110,6 +110,10 @@ export function apply(ctx, config = {}) {
   const effectiveConfig = () => ({ ...DEFAULTS, ...configPlain(), ...overrides });
 
   const persist = () => saveJson(USERS, { accounts });
+  const replaceAccounts = (next) => {
+    saveJson(USERS, { accounts: next });
+    accounts = next;
+  };
   const publicAccount = (a) => ({
     userId: a.userId, accountId: a.accountId, name: a.name, avatar: a.avatar, sessionId: a.sessionId ?? '',
   });
@@ -123,7 +127,9 @@ export function apply(ctx, config = {}) {
     getAccounts: () => accounts,
     getConfig: effectiveConfig,
     onSessionCleared: () => persist(),
-  });  ctx.effect(() => {
+    storageDir: DIR,
+  });
+  ctx.effect(() => {
     bridge.start();
     return () => bridge.stop();
   });
@@ -131,10 +137,6 @@ export function apply(ctx, config = {}) {
   /** Log in one more bot. Resolves when the scan lands (or the flow fails). */
   async function startLogin() {
     if (pending && (pending.phase === 'waiting' || pending.phase === 'scaned')) return;
-    if (accounts.length >= MAX_ACCOUNTS) {
-      pending = { phase: 'failed', error: `最多连接 ${MAX_ACCOUNTS} 个微信号` };
-      return;
-    }
     pending = { phase: 'waiting', qrUrl: null };
     log('host', 'login start');
     try {
@@ -142,26 +144,28 @@ export function apply(ctx, config = {}) {
         baseUrl: 'https://ilinkai.weixin.qq.com',
         botType: '3',
         storageDir: DIR,
+        persistToken: false,
         log: (message) => log('login', String(message)),
         renderQrUrl: (url) => {
           pending = { phase: 'waiting', qrUrl: url };
-          log('host', 'qr ready', { url });
+          log('host', 'qr ready');
         },
       });
-      const exists = accounts.some((a) => a.accountId === token.accountId);
-      if (!exists) {
-        accounts.push({
-          accountId: token.accountId,
-          userId: token.userId,
-          token: token.token,
-          baseUrl: token.baseUrl ?? 'https://ilinkai.weixin.qq.com',
-          name: token.accountId,
-          avatar: freeAvatar(accounts),
-          sessionId: '',
-        });
-        persist();
-        bridge.refresh();
+      if (!token.accountId || !token.userId || !token.token || !token.baseUrl) {
+        throw new Error('微信未返回完整的登录凭据，请重试');
       }
+      const byId = accounts.find((account) => account.accountId === token.accountId);
+      if (byId && byId.userId !== token.userId) throw new Error('扫码微信与现有绑定账号不一致');
+      const existing = byId ?? accounts.find((account) => account.userId === token.userId);
+      if (!existing && accounts.length >= MAX_ACCOUNTS) throw new Error(`最多连接 ${MAX_ACCOUNTS} 个微信号`);
+      const refreshed = {
+        ...(existing ?? { name: token.accountId, avatar: freeAvatar(accounts), sessionId: '' }),
+        accountId: token.accountId, userId: token.userId, token: token.token, baseUrl: token.baseUrl,
+      };
+      const next = existing ? accounts.map((account) => account === existing ? refreshed : account)
+        : [...accounts, refreshed];
+      replaceAccounts(next);
+      bridge.refresh(refreshed.accountId);
       pending = { phase: 'done' };
     } catch (err) {
       logError('host', 'login failed', err);
@@ -211,23 +215,18 @@ export function apply(ctx, config = {}) {
     return 0;
   }
 
-    /** The account bound to the calling session, or undefined outside a bound session. */
-    const boundAccountFor = (context) => {
-      const sessionId = context?.agent?.session?.id ?? context?.agent?.session?.header?.id;
-      return sessionId ? accounts.find((a) => a.sessionId === sessionId) : undefined;
-    };
+    const callingSession = (context) => context?.agent?.session?.id ?? context?.agent?.session?.header?.id;
     tools.register({
       name: 'wx_send',
       description:
-        'Send a message to a WeChat user through the hub: either text, a local file (image / video / file), '
-        + 'or both. Without an explicit account it uses the first connected account; the message goes to that '
-        + 'account\'s bound WeChat user.',
+        'Send text, a local file (image / video / file), or both to the WeChat accounts bound to this session. '
+        + 'An optional user id limits delivery to a matching account in this session.',
       parameters: {
         type: 'object',
         properties: {
           text: { type: 'string', description: 'Text message to send.' },
           file_path: { type: 'string', description: 'Absolute path of an image / video / file to send.' },
-          user_id: { type: 'string', description: 'Optional bound WeChat user id (defaults to the first account).' },
+          user_id: { type: 'string', description: 'Optional WeChat user id bound to this session; otherwise send to all.' },
         },
         additionalProperties: false,
       },
@@ -236,49 +235,69 @@ export function apply(ctx, config = {}) {
         render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
       },
       execute: async (args, context) => {
-        if (!boundAccountFor(context)) return { ok: false, error: 'this session is not bound to a WeChat account' };
-        const account = args.user_id
-          ? accounts.find((a) => a.userId === args.user_id)
-          : accounts[0];
-        if (!account) return { ok: false, error: 'no connected WeChat account' };
+        const sessionId = callingSession(context);
+        if (!bridge.canSend(sessionId)) return { ok: false, error: 'wx_send is unavailable in this session or round' };
+        const bound = bridge.accountsForSession(sessionId);
+        const recipients = args.user_id ? bound.filter((account) => account.userId === args.user_id) : bound;
+        if (recipients.length === 0) return { ok: false, error: 'the requested WeChat account is not bound to this session' };
         const text = typeof args.text === 'string' ? args.text : '';
         const filePath = typeof args.file_path === 'string' ? args.file_path.trim() : '';
         if (text.trim() === '' && filePath === '') {
           return { ok: false, error: 'text or file_path is required' };
         }
-        const sent = { ok: true, account: account.name };
+        let file;
         if (filePath !== '') {
-          if (!fs.existsSync(filePath)) return { ok: false, error: `file not found: ${filePath}` };
-          const buffer = fs.readFileSync(filePath);
+          if (!path.isAbsolute(filePath)) return { ok: false, error: 'file_path must be absolute' };
           const limitMb = Number(effectiveConfig().max_outgoing_mb) || 20;
-          if (buffer.length > limitMb * 1024 * 1024) {
-            return { ok: false, error: `file too large: ${(buffer.length / 1024 / 1024).toFixed(1)}MB > ${limitMb}MB` };
+          const limit = limitMb * 1024 * 1024;
+          let buffer;
+          try {
+            const stat = fs.statSync(filePath);
+            if (!stat.isFile()) return { ok: false, error: `not a file: ${filePath}` };
+            if (stat.size > limit) return { ok: false, error: `file too large: maximum is ${limitMb}MB` };
+            buffer = fs.readFileSync(filePath);
+            if (buffer.length > limit) return { ok: false, error: `file too large: maximum is ${limitMb}MB` };
+          } catch (err) {
+            logError('host', 'could not read outgoing file', err, { file: filePath });
+            return { ok: false, error: `could not read file: ${filePath}` };
           }
           const ext = path.extname(filePath).toLowerCase();
           const imageExt = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'];
           const videoExt = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
-          const mediaType = imageExt.includes(ext) ? 1 : videoExt.includes(ext) ? 2 : 3;
-          await sendMediaMessage(account.userId, mediaType, buffer, {
-            baseUrl: account.baseUrl,
-            token: account.token,
-            cdnBaseUrl: CDN_BASE,
-          });
-          sent.file_path = filePath;
-          sent.bytes = buffer.length;
-          sent.media_type = mediaType;
-          log('host', 'media sent', { accountId: account.accountId, file: filePath, bytes: buffer.length, mediaType });
+          const mediaType = imageExt.includes(ext) ? UploadMediaType.IMAGE
+            : videoExt.includes(ext) ? UploadMediaType.VIDEO : UploadMediaType.FILE;
+          file = { buffer, mediaType, name: path.basename(filePath) };
         }
-        if (text.trim() !== '') {
-          await sendTextMessage(account.userId, text, {
-            baseUrl: account.baseUrl,
-            token: account.token,
-          });
-        }
-        return sent;
+        const results = await Promise.all(recipients.map(async (recipient) => {
+          const current = () => bridge.accountsForSession(sessionId)
+            .find((account) => account.accountId === recipient.accountId && account.userId === recipient.userId);
+          const outcome = { account: recipient.name, user_id: recipient.userId, file_sent: false, text_sent: false };
+          try {
+            let account = current();
+            if (!account) throw new Error('account is no longer bound to this session');
+            if (file) {
+              await sendMediaMessage(account.userId, file.mediaType, file.buffer, {
+                baseUrl: account.baseUrl, token: account.token, cdnBaseUrl: CDN_BASE, fileName: file.name,
+              });
+              outcome.file_sent = true;
+            }
+            if (text.trim() !== '') {
+              account = current();
+              if (!account) throw new Error('account is no longer bound to this session');
+              await sendTextMessage(account.userId, text, { baseUrl: account.baseUrl, token: account.token });
+              outcome.text_sent = true;
+            }
+            return { ...outcome, ok: true };
+          } catch (err) {
+            logError('host', 'wx_send failed', err, { accountId: recipient.accountId });
+            return { ...outcome, ok: false, error: err instanceof Error ? err.message : String(err) };
+          }
+        }));
+        return { ok: results.every((result) => result.ok), recipients: results };
       },
     }, {
       // wx-hub tools never appear outside the WeChat-bound session.
-      when: (context) => Boolean(boundAccountFor(context)),
+      when: (context) => bridge.canSend(callingSession(context)),
     });
 
     tools.register({
@@ -302,7 +321,7 @@ export function apply(ctx, config = {}) {
         render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
       },
       execute: async (args, context) => {
-        if (!boundAccountFor(context)) return { ok: false, error: 'this session is not bound to a WeChat account' };
+        if (!bridge.commandAccount(callingSession(context))) return { ok: false, error: 'this is not an active WeChat slash command' };
         const key = String(args.key ?? '').trim();
         if (!(key in DEFAULTS)) return { ok: false, error: `unknown key: ${key}` };
         const before = effectiveConfig()[key];
@@ -312,6 +331,9 @@ export function apply(ctx, config = {}) {
         } else if (typeof DEFAULTS[key] === 'number') {
           value = Number(value);
           if (!Number.isFinite(value)) return { ok: false, error: 'value must be a number' };
+          if (key === 'goal_max_rounds' && (!Number.isInteger(value) || value < 1)) {
+            return { ok: false, error: 'goal_max_rounds must be a positive integer' };
+          }
         } else {
           value = String(value);
         }
@@ -344,9 +366,9 @@ export function apply(ctx, config = {}) {
         render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
       },
       execute: async (args, context) => {
-        const callerSessionId = context?.agent?.session?.id ?? context?.agent?.session?.header?.id;
-        const account = accounts.find((a) => a.sessionId === callerSessionId);
-        if (!account) return { ok: false, error: 'this session is not bound to a WeChat account' };
+        const callerSessionId = callingSession(context);
+        const source = bridge.commandAccount(callerSessionId);
+        if (!source) return { ok: false, error: 'this is not an active WeChat slash command' };
         const target = String(args.session ?? '').trim();
         if (!target) return { ok: false, error: 'session is required' };
         let rows = [];
@@ -371,12 +393,17 @@ export function apply(ctx, config = {}) {
           ?? candidates.find((row) => norm(displayTitle(row)) === norm(target))
           ?? candidates.find((row) => row?.header?.id === target);
         if (!match) return { ok: false, error: `session not found among pinned sessions: ${target}` };
-        account.sessionId = match.header.id;
-        persist();
+        const account = bridge.commandAccount(callerSessionId);
+        if (!account || account.accountId !== source.accountId) {
+          return { ok: false, error: 'the WeChat command is no longer active' };
+        }
+        const title = displayTitle(match) || match.header.id.replace(/^session-/, '').slice(0, 8);
+        if (account.sessionId === match.header.id) return { ok: true, session: match.header.id, title };
+        replaceAccounts(accounts.map((item) => item === account ? { ...item, sessionId: match.header.id } : item));
+        bridge.markSwitched(callerSessionId);
         bridge.refresh();
         // Confirm in WeChat directly: the turn may end before the model replies
         // and the binding has already moved, so a direct send is reliable.
-        const title = String(match.title ?? match.header.title ?? '').trim() || cachedSessionTitle(match.header.id) || match.header.id.replace(/^session-/, '').slice(0, 8);
         try {
           await sendTextMessage(account.userId, `已切换到「${title}」`, { baseUrl: account.baseUrl, token: account.token });
         } catch (err) {
@@ -566,15 +593,19 @@ export function apply(ctx, config = {}) {
         if (action === 'session') {
           const account = accounts.find((a) => a.userId === body.userId);
           if (!account) { sendJson(res, 404, { ok: false, error: 'account not found' }); return; }
-          account.sessionId = String(body.sessionId ?? '');
-          persist();
-          sendJson(res, 200, { ok: true, account: publicAccount(account) });
+          const sessionId = String(body.sessionId ?? '');
+          const updated = { ...account, sessionId };
+          replaceAccounts(accounts.map((item) => item === account ? updated : item));
+          bridge.refresh();
+          sendJson(res, 200, { ok: true, account: publicAccount(updated) });
           return;
         }
         if (action === 'remove') {
-          const before = accounts.length;
-          accounts = accounts.filter((a) => a.userId !== body.userId);
-          if (accounts.length !== before) persist();
+          const next = accounts.filter((a) => a.userId !== body.userId);
+          if (next.length !== accounts.length) {
+            replaceAccounts(next);
+            bridge.refresh();
+          }
           sendJson(res, 200, { ok: true, accounts: accounts.map(publicAccount) });
           return;
         }
